@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#1a1f3a">
+    <title>Flashcard — So'z yodlash</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="app">
+
+    <!-- ===== HEADER ===== -->
+    <header class="topbar">
+        <div class="topbar-left">
+            <div class="app-title">🧠 Flashcard</div>
+            <div class="app-subtitle" id="subtitle">So'z yodlash oson!</div>
+        </div>
+        <div class="streak-chip" id="streakChip" title="Ketma-ket kunlar">🔥 <span id="streakNum">0</span></div>
+    </header>
+
+    <!-- ===== KARTALAR ===== -->
+    <main class="view active" id="view-cards">
+        <div class="stats-row">
+            <div class="stat-chip"><span class="stat-chip-num" id="chipTotal">0</span><span class="stat-chip-label">Jami so'z</span></div>
+            <div class="stat-chip accent"><span class="stat-chip-num" id="chipDue">0</span><span class="stat-chip-label">Bugun</span></div>
+            <div class="stat-chip ok"><span class="stat-chip-num" id="chipMastered">0</span><span class="stat-chip-label">O'rganilgan</span></div>
+        </div>
+
+        <div class="search-row">
+            <input type="text" id="searchInput" class="input" placeholder="🔍 So'z izlash...">
+        </div>
+
+        <div class="cards-list" id="cardsList"></div>
+
+        <div class="empty-state" id="emptyState">
+            <div class="empty-icon">📚</div>
+            <div class="empty-title">Hozircha so'z yo'q</div>
+            <div class="empty-text">Birinchi so'zingizni qo'shing — keyin uni yodlash boshlanadi!</div>
+            <button class="btn primary" id="emptyAddBtn">➕ So'z qo'shish</button>
+        </div>
+
+        <div class="list-actions">
+            <button class="btn ghost small" id="importBtn">📥 Import</button>
+            <button class="btn ghost small" id="exportBtn">📤 Export</button>
+            <button class="btn ghost small danger" id="clearAllBtn">🗑️ Tozalash</button>
+        </div>
+    </main>
+
+    <!-- ===== YODLASH ===== -->
+    <main class="view" id="view-study">
+        <div class="section-label">Rejimni tanlang</div>
+        <div class="mode-grid">
+            <button class="mode-card selected" data-mode="flip">
+                <span class="mode-icon">🃏</span>
+                <span class="mode-name">Flashcard</span>
+                <span class="mode-desc">Kartani aylatib javobni ko'ring</span>
+            </button>
+            <button class="mode-card" data-mode="test">
+                <span class="mode-icon">📝</span>
+                <span class="mode-name">Test</span>
+                <span class="mode-desc">4 variantdan to'g'risini tanlang</span>
+            </button>
+            <button class="mode-card" data-mode="write">
+                <span class="mode-icon">⌨️</span>
+                <span class="mode-name">Yozish</span>
+                <span class="mode-desc">Javobni o'zingiz yozing</span>
+            </button>
+        </div>
+
+        <div class="section-label">Nimani yodlaysiz?</div>
+        <div class="seg" id="scopeSeg">
+            <button class="seg-btn selected" data-scope="due">⏰ Bugungi navbat <span class="seg-badge" id="segDueCount">0</span></button>
+            <button class="seg-btn" data-scope="new">🆕 Yangi so'zlar <span class="seg-badge" id="segNewCount">0</span></button>
+            <button class="seg-btn" data-scope="all">📋 Barchasi <span class="seg-badge" id="segAllCount">0</span></button>
+        </div>
+
+        <div class="next-info" id="nextInfo"></div>
+
+        <button class="btn primary big" id="startSessionBtn">▶️ Boshlash</button>
+    </main>
+
+    <!-- ===== STATISTIKA ===== -->
+    <main class="view" id="view-stats">
+        <div class="stats-grid">
+            <div class="stat-box"><div class="stat-num" id="statTotal">0</div><div class="stat-label">Jami so'z</div></div>
+            <div class="stat-box ok"><div class="stat-num" id="statMastered">0</div><div class="stat-label">O'rganilgan</div></div>
+            <div class="stat-box accent"><div class="stat-num" id="statStreak">0</div><div class="stat-label">🔥 Ketma-ket kun</div></div>
+            <div class="stat-box"><div class="stat-num" id="statToday">0</div><div class="stat-label">Bugungi javob</div></div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">So'nggi 7 kun</div>
+            <div class="chart" id="chart"></div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">Eslab qolish darajasi</div>
+            <div class="level-bars" id="levelBars"></div>
+            <div class="legend">
+                <span class="legend-item"><span class="dot new"></span> Yangi</span>
+                <span class="legend-item"><span class="dot learning"></span> O'rganilmoqda</span>
+                <span class="legend-item"><span class="dot mastered"></span> O'rganilgan</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===== BOTTOM NAV ===== -->
+    <nav class="bottom-nav">
+        <button class="nav-btn active" data-view="view-cards"><span class="nav-icon">📚</span><span class="nav-label">Kartalar</span></button>
+        <button class="nav-btn" data-view="view-study"><span class="nav-icon">✏️</span><span class="nav-label">Yodlash</span></button>
+        <button class="nav-btn" data-view="view-stats"><span class="nav-icon">📊</span><span class="nav-label">Statistika</span></button>
+    </nav>
+
+    <!-- FAB: so'z qo'shish -->
+    <button class="fab" id="fabBtn" title="So'z qo'shish">＋</button>
+</div>
+
+<!-- ===== SESSIYA (overlay) ===== -->
+<div class="overlay" id="sessionOverlay">
+    <div class="session">
+        <div class="session-header">
+            <div class="progress-counter" id="sessCounter">1 / 10</div>
+            <button class="icon-btn" id="sessExit">✕</button>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="sessProgress"></div></div>
+
+        <!-- Flashcard rejimi -->
+        <div class="session-body" id="modeFlip">
+            <div class="flashcard-container" id="flipCard">
+                <div class="flashcard" id="flipInner">
+                    <div class="flashcard-face flashcard-front">
+                        <div class="flashcard-word" id="flipFront">Word</div>
+                        <div class="flip-hint">👆 Aylantirish uchun bosing</div>
+                    </div>
+                    <div class="flashcard-face flashcard-back">
+                        <div class="flashcard-word" id="flipBack">Tarjima</div>
+                        <div class="flashcard-example" id="flipExample"></div>
+                        <div class="flip-hint">👆 Qaytarish</div>
+                    </div>
+                </div>
+            </div>
+            <div class="answer-row">
+                <button class="btn answer danger" id="btnDontKnow">😵 Bilmadim</button>
+                <button class="btn answer ok" id="btnKnow">😎 Bilaman</button>
+            </div>
+        </div>
+
+        <!-- Test rejimi -->
+        <div class="session-body" id="modeTest" style="display:none">
+            <div class="question-word" id="testFront">Word</div>
+            <div class="question-example" id="testExample"></div>
+            <div class="options" id="testOptions"></div>
+            <div class="test-feedback" id="testFeedback"></div>
+        </div>
+
+        <!-- Yozish rejimi -->
+        <div class="session-body" id="modeWrite" style="display:none">
+            <div class="question-word" id="writeFront">Word</div>
+            <div class="question-example" id="writeExample"></div>
+            <input type="text" id="writeInput" class="input write-input" placeholder="Javobni yozing..." autocomplete="off" autocapitalize="off">
+            <button class="btn primary" id="writeCheckBtn">Tekshirish</button>
+            <div class="write-feedback" id="writeFeedback"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== NATIJALAR (overlay) ===== -->
+<div class="overlay" id="resultsOverlay">
+    <div class="results">
+        <div class="results-title">📊 Natijalar</div>
+
+        <div class="score-ring">
+            <svg viewBox="0 0 120 120" class="ring-svg">
+                <circle cx="60" cy="60" r="52" class="ring-bg"/>
+                <circle cx="60" cy="60" r="52" class="ring-fill" id="ringFill"/>
+            </svg>
+            <div class="score-text"><span id="resScore">0%</span></div>
+        </div>
+
+        <div class="result-stats">
+            <div class="result-box ok"><div class="result-num" id="resCorrect">0</div><div class="result-label">✅ To'g'ri</div></div>
+            <div class="result-box danger"><div class="result-num" id="resWrong">0</div><div class="result-label">❌ Xato</div></div>
+            <div class="result-box accent"><div class="result-num" id="resStreak">0</div><div class="result-label">🔥 Kundalar</div></div>
+        </div>
+
+        <div class="message-box" id="resMessage"></div>
+
+        <div class="wrong-list-panel" id="wrongPanel" style="display:none">
+            <div class="panel-title">Xato so'zlar</div>
+            <div class="wrong-list" id="wrongList"></div>
+        </div>
+
+        <button class="btn primary big" id="resRetryBtn">🔁 Xatolarni takrorlash</button>
+        <button class="btn ghost big" id="resDoneBtn">✅ Tugatish</button>
+    </div>
+</div>
+
+<!-- ===== KARTA MODALI ===== -->
+<div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="cardModal">
+        <div class="modal-title" id="modalTitle">➕ Yangi so'z</div>
+        <input type="text" id="mFront" class="input" placeholder="So'z (masalan: apple)" maxlength="120">
+        <input type="text" id="mBack" class="input" placeholder="Tarjimasi (masalan: olma)" maxlength="200">
+        <input type="text" id="mExample" class="input" placeholder="Misol (ixtiyoriy): I eat an apple" maxlength="200">
+        <div class="modal-actions">
+            <button class="btn ghost" id="mCancel">Bekor</button>
+            <button class="btn primary" id="mSave">💾 Saqlash</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== IMPORT MODALI ===== -->
+<div class="modal-backdrop" id="importBackdrop">
+    <div class="modal">
+        <div class="modal-title">📥 So'zlar importi</div>
+        <div class="modal-hint">Quyida JSON formatida so'zlarni joylashtiring yoki fayl tanlang:</div>
+        <textarea id="importText" class="input textarea" rows="5" placeholder='[{"front":"apple","back":"olma"}]'></textarea>
+        <input type="file" id="importFile" accept=".json,application/json" class="file-input">
+        <div class="modal-actions">
+            <button class="btn ghost" id="importCancel">Bekor</button>
+            <button class="btn primary" id="importConfirm">Import qilish</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== TOASTLAR ===== -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
